@@ -26,10 +26,14 @@ const CONFIG = {
   agenda: {
     gym: [
       { h: '08:00', t: 'Levantarse', d: 'Dientes, cara con agua fría', area: 'rutinas', bloque: 'manana' },
+      { h: '08:20', t: 'Pre-entreno', d: 'Sinefrina, cromo y preentreno', area: 'rutinas', bloque: 'pre' },
       { h: '08:40', t: 'Salir al gym', d: 'Toalla y agua', area: 'entreno' },
       { h: '09:00', t: 'Entreno', d: '{sesion}', area: 'entreno', fin: '10:20' },
       { h: '10:30', t: 'Ducha', d: 'Champú: {champu} · SPF 50+', area: 'rutinas', bloque: 'ducha' },
-      { h: '11:00', t: 'Desayuno', d: 'Biotin + Iraltone AGA', area: 'rutinas', bloque: 'desayuno' },
+      { h: '11:00', t: 'Desayuno', d: 'Multi, creatina, Biotin e Iraltone AGA', area: 'rutinas', bloque: 'desayuno' },
+      { h: '14:30', t: 'Creatina · comida', d: '6 g (carga)', area: 'rutinas', bloque: 'comida', si: (ctx) => ctx.carga },
+      { h: '18:00', t: 'Creatina · merienda', d: '6 g (carga)', area: 'rutinas', bloque: 'merienda', si: (ctx) => ctx.carga },
+      { h: '21:30', t: 'Creatina · cena', d: '6 g (carga)', area: 'rutinas', bloque: 'cena', si: (ctx) => ctx.carga },
       { h: '11:30', t: 'Estudio', d: '{estudio}', area: 'estudio', fin: '20:00' },
       { h: '23:15', t: 'Rutina de noche', d: '{noche}', area: 'rutinas', bloque: 'noche' },
       { h: '00:00', t: 'Dormir', d: 'Pantalla fuera', area: 'sueno' },
@@ -37,7 +41,10 @@ const CONFIG = {
     descanso: [
       { h: '08:00', t: 'Levantarse', d: 'Dientes, cara con agua fría', area: 'rutinas', bloque: 'manana' },
       { h: '08:30', t: 'Ducha', d: 'Champú: {champu} · SPF 50+', area: 'rutinas', bloque: 'ducha' },
-      { h: '09:00', t: 'Desayuno', d: 'Biotin + Iraltone AGA', area: 'rutinas', bloque: 'desayuno' },
+      { h: '09:00', t: 'Desayuno', d: 'Multi, creatina, Biotin e Iraltone AGA', area: 'rutinas', bloque: 'desayuno' },
+      { h: '14:30', t: 'Creatina · comida', d: '6 g (carga)', area: 'rutinas', bloque: 'comida', si: (ctx) => ctx.carga },
+      { h: '18:00', t: 'Creatina · merienda', d: '6 g (carga)', area: 'rutinas', bloque: 'merienda', si: (ctx) => ctx.carga },
+      { h: '21:30', t: 'Creatina · cena', d: '6 g (carga)', area: 'rutinas', bloque: 'cena', si: (ctx) => ctx.carga },
       { h: '09:30', t: 'Estudio', d: '{estudio}', area: 'estudio', fin: '20:00' },
       { h: '23:15', t: 'Rutina de noche', d: '{noche}', area: 'rutinas', bloque: 'noche' },
       { h: '00:00', t: 'Dormir', d: 'Pantalla fuera', area: 'sueno' },
@@ -148,11 +155,23 @@ const CONFIG = {
       { id: 'd-hidra', t: 'Hidratante Oil Free + SPF 50+', d: 'El protector, nunca te lo saltes' },
       { id: 'd-cerave', t: 'CeraVe SA en brazos y muslos', d: 'Con la piel algo húmeda' },
     ]},
+    pre: { nombre: 'Pre-entreno', pasos: [
+      { id: 'p-sinefrina', t: 'Sinefrina' },
+      { id: 'p-cromo', t: 'Picolinato de cromo' },
+      { id: 'p-preentreno', t: 'Preentreno' },
+    ]},
     desayuno: { nombre: 'Desayuno', pasos: [
+      { id: 'x-multi', t: 'Multivitamínico' },
+      { id: 'x-creatina', t: 'Creatina {creatina}', d: '{creatinaNota}' },
       { id: 'x-biotin', t: 'Biotin Complex', d: '1 cápsula' },
       { id: 'x-aga', t: 'Iraltone AGA Plus', d: '1 comprimido' },
     ]},
+    comida:   { nombre: 'Creatina · comida',   pasos: [{ id: 'c-comida', t: 'Creatina 6 g', d: 'Carga: día {cargaDia} de 5' }] },
+    merienda: { nombre: 'Creatina · merienda', pasos: [{ id: 'c-merienda', t: 'Creatina 6 g', d: 'Carga: día {cargaDia} de 5' }] },
+    cena:     { nombre: 'Creatina · cena',     pasos: [{ id: 'c-cena', t: 'Creatina 6 g', d: 'Carga: día {cargaDia} de 5' }] },
     noche: { nombre: 'Noche', pasos: [
+      { id: 'n-omega', t: 'Omega 3' },
+      { id: 'n-ashwa', t: 'Ashwagandha' },
       { id: 'n-locion', t: 'Loción en el cuero cabelludo + masaje', d: '6 noches por semana', libre: true },
       { id: 'n-manos', t: 'Lavarte bien las manos' },
       { id: 'n-cara', t: 'Cara con Deliplus Facial Clean' },
@@ -162,5 +181,7 @@ const CONFIG = {
       { id: 'n-dientes', t: 'Hilo dental + cepillo 2 min' },
     ]},
   },
+  // Creatina: carga 21-25 dic (4 × 6 g), después 5 g al día en el desayuno
+  creatinaCarga: ['2026-12-21', '2026-12-25'],
   champus: ['Iraltone DS', 'Advance ultradelicado'], // se alternan cada día desde el 21 dic
 };

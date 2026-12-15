@@ -45,7 +45,9 @@ function contexto(f) {
   const ciclo = semanaGym <= 9 ? semanaGym : 3 + ((semanaGym - 10) % 7);
   const fase = CONFIG.fases.find((x) => ciclo <= x.hasta) || CONFIG.fases.at(-1);
   const champu = CONFIG.champus[((n % 2) + 2) % 2];
-  return { f, d, sem, n, libre, sesion, semanaGym, fase, champu, fecha: f };
+  const [c0, c1] = CONFIG.creatinaCarga;
+  const carga = f >= c0 && f <= c1;
+  return { f, d, sem, n, libre, sesion, semanaGym, fase, champu, carga, cargaDia: carga ? diasEntre(c0, f) + 1 : 0, fecha: f };
 }
 
 // Agenda del día con tus horas personalizadas, ordenada por hora
@@ -53,6 +55,7 @@ const tipoDia = (ctx) => (ctx.sesion ? 'gym' : 'descanso');
 function agendaDe(ctx) {
   const tipo = tipoDia(ctx);
   return CONFIG.agenda[tipo]
+    .filter((x) => !x.si || x.si(ctx))
     .map((x) => ({ ...x, h: (x.bloque && ajustes.horas[`${tipo}:${x.bloque}`]) || x.h }))
     .sort((a, b) => minutos(a.h) - minutos(b.h));
 }
@@ -78,7 +81,7 @@ function avisosDelDia(f) {
     if (!x.bloque || ajustes.avisos[x.bloque] === false) continue;
     const pasos = pasosDeRutina(x.bloque, ctx);
     const requiere = pasos.map((p) => p.id); // si ya están marcados, el aviso no se envía
-    const titulo = { desayuno: 'Suplementos', noche: 'Rutina de noche', ducha: 'Ducha · SPF 50+' }[x.bloque] || CONFIG.rutinas[x.bloque].nombre;
+    const titulo = { desayuno: 'Suplementos', noche: 'Rutina de noche', ducha: 'Ducha · SPF 50+', pre: 'Pre-entreno', comida: 'Creatina 6 g', merienda: 'Creatina 6 g', cena: 'Creatina 6 g' }[x.bloque] || CONFIG.rutinas[x.bloque].nombre;
     lista.push({ h: x.h, bloque: x.bloque, titulo, cuerpo: pasos.map((p) => p.t).join(' · '), requiere });
     if (ajustes.insistir) {
       const m = minutos(x.h) + 30;
@@ -89,10 +92,17 @@ function avisosDelDia(f) {
 }
 window.avisosDelDia = avisosDelDia;
 
+// Un bloque solo cuenta los días que está en la agenda (pre-entreno solo con gym, tomas de carga solo 21-25 dic)
 function pasosDeRutina(bloque, ctx) {
+  if (!agendaDe(ctx).some((x) => x.bloque === bloque)) return [];
+  const r = (s) => s && s
+    .replace('{champu}', ctx.champu)
+    .replace('{creatina}', ctx.carga ? '6 g' : '5 g')
+    .replace('{creatinaNota}', ctx.carga ? `Carga: día ${ctx.cargaDia} de 5 (1 de 4 tomas)` : 'Mantenimiento, 1 toma al día')
+    .replace('{cargaDia}', ctx.cargaDia);
   return CONFIG.rutinas[bloque].pasos
     .filter((p) => !p.si || p.si(ctx))
-    .map((p) => ({ ...p, t: p.t.replace('{champu}', ctx.champu) }));
+    .map((p) => ({ ...p, t: r(p.t), d: r(p.d) }));
 }
 
 /* ---------- Sueño ---------- */
@@ -156,7 +166,7 @@ const rellenar = (txt, ctx) => txt
   .replace('{sesion}', ctx.sesion ? `${ctx.sesion.nombre} · ${ctx.fase.series}, ${ctx.fase.rir}` : '')
   .replace('{champu}', ctx.champu)
   .replace('{estudio}', textoEstudio(ctx.f))
-  .replace('{noche}', CONFIG.rutinas.noche.pasos.length + ' pasos · loción, cara, azelaico, dientes');
+  .replace('{noche}', pasosDeRutina('noche', ctx).length + ' pasos · omega 3, ashwagandha, loción, cara, dientes');
 
 /* ---------- Vista: Hoy ---------- */
 // "Día lógico": hasta las 5:00 sigue contando como el día anterior
@@ -480,7 +490,7 @@ function vistaRutinas(foco) {
   const tipo = tipoDia(ctx);
   const agenda = agendaDe(ctx);
   const p = puntuacion(f);
-  const editable = { ducha: true, desayuno: true, noche: true };
+  const fijo = { manana: true };
   return `
   <header class="cabecera">
     <p class="fecha">${DIAS[ctx.sem]}, ${ctx.d.getDate()} ${MESES[ctx.d.getMonth()]} · ${tipo === 'gym' ? 'Día de gym' : 'Sin gym'}</p>
@@ -489,12 +499,15 @@ function vistaRutinas(foco) {
   </header>
   ${panelNotificaciones()}
 
-  ${Object.keys(CONFIG.rutinas).map((b) => {
+  ${agenda.filter((x) => x.bloque).map((x) => x.bloque).map((b) => {
     const item = agenda.find((x) => x.bloque === b);
+    if (!item) return ''; // hoy no toca (pre-entreno sin gym, tomas de carga fuera del 21-25)
     const { pasos, hechos, total } = progresoBloque(b, ctx, reg);
     const avisoOn = ajustes.avisos[b] !== false;
-    const hGym = ajustes.horas[`gym:${b}`] || CONFIG.agenda.gym.find((x) => x.bloque === b).h;
-    const hDesc = ajustes.horas[`descanso:${b}`] || CONFIG.agenda.descanso.find((x) => x.bloque === b).h;
+    const enGym = CONFIG.agenda.gym.find((x) => x.bloque === b);
+    const enDesc = CONFIG.agenda.descanso.find((x) => x.bloque === b);
+    const hGym = ajustes.horas[`gym:${b}`] || enGym?.h;
+    const hDesc = ajustes.horas[`descanso:${b}`] || enDesc?.h;
     return `
     <section class="panel bloque ${hechos === total ? 'completo' : ''} ${foco === b ? 'enfocado' : ''}" id="b-${b}" style="--area:var(--rutinas)">
       <div class="bloque-cab">
@@ -511,9 +524,9 @@ function vistaRutinas(foco) {
           <span class="pista-int"></span>
           <span>Aviso</span>
         </label>
-        ${editable[b] ? `
-          <label class="hora"><span>L-V</span><input type="time" value="${hGym}" data-hora="gym:${b}" ${avisoOn ? '' : 'disabled'}></label>
-          <label class="hora"><span>S-D</span><input type="time" value="${hDesc}" data-hora="descanso:${b}" ${avisoOn ? '' : 'disabled'}></label>`
+        ${!fijo[b] ? `
+          ${enGym ? `<label class="hora"><span>${enDesc ? 'L-V' : 'Gym'}</span><input type="time" value="${hGym}" data-hora="gym:${b}" ${avisoOn ? '' : 'disabled'}></label>` : ''}
+          ${enDesc ? `<label class="hora"><span>S-D</span><input type="time" value="${hDesc}" data-hora="descanso:${b}" ${avisoOn ? '' : 'disabled'}></label>` : ''}`
         : `<span class="hora-fija">Con el despertador · ${CONFIG.sueno.levantarse}</span>`}
       </div>
     </section>`;
