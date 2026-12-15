@@ -160,7 +160,7 @@ function vistaProgreso() {
   }).filter((x) => x.hist.length);
 
   // Pasos
-  const pasos7 = ult7.map((f) => ({ et: DIAS[deClave(f).getDay()].slice(0, 1).toUpperCase(), v: estado.dias[f]?.pasos || 0, f }));
+  const pasos7 = ult7.map((f) => ({ et: DIAS[deClave(f).getDay()].slice(0, 1).toUpperCase(), v: pasosDe(f), f }));
   const hayPasos = pasos7.some((x) => x.v);
 
   // Resumen semanal: el domingo la semana actual (editable); el resto, la anterior
@@ -225,8 +225,9 @@ function vistaProgreso() {
   <section class="panel">
     <p class="titulo-seccion">Pasos · últimos 7 días</p>
     ${hayPasos ? barras('pasos', pasos7, { color: 'var(--rutinas)', meta: 8000, unidad: 'pasos', fmt: (v) => v.toLocaleString('es-ES') })
-      : '<p class="suave" style="font-size:14px">Llegarán solos desde Salud cuando conectemos el Atajo del iPhone (paso 7).</p>'}
+      : '<p class="suave" style="font-size:14px">Llegarán solos desde Salud cuando configures el Atajo del iPhone (aquí debajo).</p>'}
   </section>
+  ${guiaAtajo()}
   ${panelCuenta()}`;
 }
 

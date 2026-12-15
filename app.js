@@ -73,14 +73,16 @@ function locionLibreUsada(f) {
 function avisosDelDia(f) {
   const ctx = contexto(f);
   const lista = [];
+  if (f < CONFIG.temporadaInicio) return lista; // nada antes del 21
   for (const x of agendaDe(ctx)) {
     if (!x.bloque || ajustes.avisos[x.bloque] === false) continue;
     const pasos = pasosDeRutina(x.bloque, ctx);
-    const titulo = x.bloque === 'desayuno' ? 'Suplementos' : CONFIG.rutinas[x.bloque].nombre;
-    lista.push({ h: x.h, bloque: x.bloque, titulo, cuerpo: pasos.map((p) => p.t).join(' · ') });
+    const requiere = pasos.map((p) => p.id); // si ya están marcados, el aviso no se envía
+    const titulo = { desayuno: 'Suplementos', noche: 'Rutina de noche', ducha: 'Ducha · SPF 50+' }[x.bloque] || CONFIG.rutinas[x.bloque].nombre;
+    lista.push({ h: x.h, bloque: x.bloque, titulo, cuerpo: pasos.map((p) => p.t).join(' · '), requiere });
     if (ajustes.insistir) {
       const m = minutos(x.h) + 30;
-      lista.push({ h: `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`, bloque: x.bloque, titulo: `${titulo} sin marcar`, cuerpo: 'Te falta marcarlo en Foco.', insistir: true });
+      lista.push({ h: `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`, bloque: x.bloque, titulo: `${titulo} sin marcar`, cuerpo: 'Te falta marcarlo en Foco.', insistir: true, requiere });
     }
   }
   return lista;
@@ -158,12 +160,74 @@ const rellenar = (txt, ctx) => txt
 
 /* ---------- Vista: Hoy ---------- */
 // "Día lógico": hasta las 5:00 sigue contando como el día anterior
-function hoyLogico() {
+function hoyReal() {
   const now = ahora();
   const d = new Date(now);
   if (now.getHours() < 5) d.setDate(d.getDate() - 1);
   const mins = now.getHours() * 60 + now.getMinutes() + (now.getHours() < 5 ? 24 * 60 : 0);
   return { f: claveFecha(d), mins, now };
+}
+// Antes del 21 dic la app está en "vista previa": las pestañas enseñan el lunes 21 sin poder marcar nada
+function hoyLogico() {
+  const r = hoyReal();
+  return r.f < CONFIG.temporadaInicio ? { ...r, f: CONFIG.temporadaInicio, previa: true, fReal: r.f } : r;
+}
+
+/* ---------- Vista previa (antes del 21) ---------- */
+function vistaPrevia() {
+  const { f: hoy } = hoyReal();
+  const ini = CONFIG.temporadaInicio;
+  const faltan = diasEntre(hoy, ini);
+  const ctx = contexto(ini);
+  const agenda = agendaDe(ctx).map((x) => ({ ...x, d: rellenar(x.d, ctx) }));
+  const frase = CONFIG.frases[((diasEntre(ini, hoy) % CONFIG.frases.length) + CONFIG.frases.length) % CONFIG.frases.length];
+  const tienePlan = Object.keys(CONFIG.plan).length > 0;
+  const permiso = 'Notification' in window ? Notification.permission : 'no';
+  const lista = [
+    ['App instalada en el iPhone', matchMedia('(display-mode: standalone)').matches || navigator.standalone, ''],
+    ['Plan de estudio cargado', tienePlan, 'Pásaselo a Claude cuando lo tengas'],
+    ['Suplementos que faltan', false, 'Pásaselos a Claude'],
+    ['Notificaciones activadas', permiso === 'granted', permiso === 'granted' ? '' : 'Pestaña Rutinas → Activar notificaciones'],
+    ['Atajo de pasos', Object.keys(pasosGuardados).length > 0, 'Progreso → Configurar el Atajo de pasos'],
+  ];
+  return `
+  <header class="cabecera">
+    <p class="fecha">${DIAS[deClave(hoy).getDay()]}, ${deClave(hoy).getDate()} ${MESES[deClave(hoy).getMonth()]}</p>
+    <h1>Empieza en ${faltan} ${faltan === 1 ? 'día' : 'días'}</h1>
+    <figure class="frase"><blockquote>${frase[0]}</blockquote><figcaption>${frase[1]}</figcaption></figure>
+  </header>
+
+  <section class="panel previa-hero">
+    <p class="titulo-seccion">Lunes 21 dic · Benidorm</p>
+    <div class="previa-num"><strong>${faltan}</strong><span>${faltan === 1 ? 'día' : 'días'}</span></div>
+    <p class="suave">Hasta entonces no se puntúa nada ni hay avisos. Puedes mirar las pestañas para ver cómo será.</p>
+  </section>
+
+  <section class="panel">
+    <p class="titulo-seccion">Antes de empezar</p>
+    <ul class="pasos" style="--area:var(--rutinas);margin:0">
+      ${lista.map(([t, ok, d]) => `
+        <li class="paso ${ok ? 'hecho' : ''}"><div class="paso-btn" style="cursor:default">
+          <span class="caja"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.9"/></svg></span>
+          <span class="paso-txt"><strong>${t}</strong>${!ok && d ? `<small>${d}</small>` : ''}</span>
+        </div></li>`).join('')}
+    </ul>
+  </section>
+
+  <section class="panel">
+    <p class="titulo-seccion">Así será el lunes 21</p>
+    <ol class="agenda">
+      ${agenda.map((x) => `
+        <li style="--area:${CONFIG.areas[x.area].color}">
+          <time>${x.h}</time><span class="nodo"></span>
+          <div><strong>${x.t}</strong><span>${x.d}</span></div>
+        </li>`).join('')}
+    </ol>
+  </section>
+
+  <div class="examenes">
+    ${CONFIG.examenes.map((e) => `<div class="ex ${e.prioridad ? 'prio' : ''}"><strong>${diasEntre(hoy, e.f)}</strong><span>${e.n.split(' ')[0]}</span></div>`).join('')}
+  </div>`;
 }
 
 // Un punto de la agenda está hecho si ya lo has marcado
@@ -181,6 +245,7 @@ function hecho(x, reg, ctx) {
 }
 
 function vistaHoy() {
+  if (hoyLogico().previa) return vistaPrevia();
   const { f, mins } = hoyLogico();
   const ctx = contexto(f);
   const reg = dia(f);
@@ -343,6 +408,7 @@ document.addEventListener('change', (e) => {
   else if ('insistir' in t.dataset) ajustes.insistir = t.checked;
   else return;
   guardar(); pintar(false);
+  programarAvisosPronto(); // las horas nuevas se mandan a Supabase
 });
 
 // Botones que guardan algo (sueño). Tocar otra vez un botón ya marcado lo borra.
@@ -421,6 +487,7 @@ function vistaRutinas(foco) {
     <h1>Rutinas</h1>
     <p class="sub">${p.rutinas.hechos} de ${p.rutinas.total} pasos hechos hoy</p>
   </header>
+  ${panelNotificaciones()}
 
   ${Object.keys(CONFIG.rutinas).map((b) => {
     const item = agenda.find((x) => x.bloque === b);
@@ -509,6 +576,10 @@ function pintar(subir = true) {
     : vistaPendiente(pendientes[tab] || pendientes.estudio);
   // En el gym y durante un bloque de estudio la pantalla no se apaga
   pantallaEncendida(tab === 'entreno' || (tab === 'estudio' && estado.bloque?.fase === 'enCurso'));
+  // Antes del 21: las pestañas enseñan el lunes 21 en modo solo lectura
+  const previa = hoyLogico().previa && !['hoy', 'progreso'].includes(tab);
+  vista.classList.toggle('previa', previa);
+  if (previa) vista.insertAdjacentHTML('afterbegin', `<div class="aviso-previa">Vista previa del lunes 21. Desde ese día podrás marcarlo todo.</div>`);
   if (sub) { document.getElementById('b-' + sub)?.scrollIntoView({ block: 'start' }); subir = false; }
   document.querySelectorAll('.tabbar a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

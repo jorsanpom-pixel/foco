@@ -107,7 +107,9 @@ function indicadorSync() {
   return `<span id="estado-sync" class="sync ${nube.estadoSync}">${t}${nube.mensaje && nube.estadoSync === 'error' ? ` · ${nube.mensaje}` : ''}</span>`;
 }
 
-document.addEventListener('visibilitychange', () => { if (!document.hidden) bajar(); else subir(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { bajar(); bajarPasos(); programarAvisosPronto(); } else subir();
+});
 addEventListener('online', () => { bajar(); });
 
 /* ---------- Login ---------- */
@@ -144,6 +146,8 @@ async function entrar(usuario) {
   location.hash ||= '#hoy';
   pintar();
   await bajar();
+  bajarPasos();
+  programarAvisos(); // avisos de los próximos 7 días
 }
 
 async function salir() {

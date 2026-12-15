@@ -496,6 +496,27 @@ a { color: inherit; text-decoration: none; }
 .sync.error::before { background: #ff6b6b; }
 .sync.sin-conexion::before, .sync.local::before { background: var(--tenue); }
 
+/* Vista previa (antes del 21) */
+.previa-hero .previa-num { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 8px; }
+.previa-hero .previa-num strong { font-size: 72px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.previa-hero .previa-num span { font-size: 20px; color: var(--suave); font-weight: 600; }
+.previa-hero .suave { font-size: 14px; }
+.aviso-previa { font-size: 13px; color: var(--suave); border: 1px dashed var(--borde); border-radius: 12px; padding: 10px 12px; }
+.vista.previa > :not(.aviso-previa):not(.cabecera) { pointer-events: none; }
+.vista.previa .aviso-cfg, .vista.previa .cambiar, .vista.previa .activar-push { pointer-events: auto; }
+.vista.previa > section:has(.aviso-cfg), .vista.previa > section:has(.activar-push), .vista.previa > details { pointer-events: auto; }
+.vista.previa .paso-btn, .vista.previa .ej-cab, .vista.previa .serie, .vista.previa [data-preparar] { pointer-events: none; }
+
+/* Notificaciones y Atajo */
+.activar-push .suave { font-size: 14px; margin-bottom: 4px; }
+.activar-push .mini { margin-top: 8px; }
+.push-ok { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.push-ok::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rutinas); }
+.push-msg { font-size: 13px; color: var(--texto); margin-top: 10px; }
+.copiar { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.copiar span { font-size: 11px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.06em; }
+.copiar code, .guia code { font-size: 12px; background: var(--panel-2); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; word-break: break-all; color: var(--texto); }
+
 /* Barra de pestañas */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;

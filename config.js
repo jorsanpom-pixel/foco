@@ -3,7 +3,7 @@
 const CONFIG = {
   nombre: 'Jorge',
   temporadaInicio: '2026-12-21',
-  rutinaGymInicio: '2026-12-15', // semana 1 de la reentrada = la del 15 dic
+  rutinaGymInicio: '2026-12-21', // semana 1 de la reentrada = la del 21 dic
 
   // Días libres: no cuentan para la racha ni la rompen
   diasLibres: ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-06'],
