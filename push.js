@@ -3,7 +3,7 @@
 // (función "foco2" + pg_cron), y se salta los de bloques que ya hayas marcado.
 
 const VAPID_PUBLICA = 'BOTcChpDaOuTjOm86wgdXHbRbVztOKi8EYDR4Wkl6m7XeM7A4nLSLhKJoJbZQespVq-axBQsU1UnCPCNe0Vp9IY';
-const URL_FUNCION = 'https://hloguitnfhiatvwnsbos.supabase.co/functions/v1/foco2';
+const URL_FUNCION = 'https://hloguitnfhiatvwnsbos.supabase.co/functions/v1/quick-processor';
 
 const push = {
   soportado: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
