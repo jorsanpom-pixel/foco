@@ -18,21 +18,47 @@ const base64aBytes = (b64) => {
 };
 
 /* ---------- Activar (tiene que ser con un toque tuyo) ---------- */
+// Espera a que el service worker esté activo (máximo 15 s)
+async function swActivo() {
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) reg = await navigator.serviceWorker.register('sw.js');
+  if (reg.active) return reg;
+  const w = reg.installing || reg.waiting;
+  await new Promise((ok, mal) => {
+    const t = setTimeout(() => mal(new Error('el service worker no termina de instalarse')), 15000);
+    w?.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); ok(); } });
+    if (!w) { clearTimeout(t); ok(); }
+  });
+  return navigator.serviceWorker.getRegistration();
+}
+
 async function activarNotificaciones() {
+  let paso = 'pedir permiso';
   try {
+    push.mensaje = 'Activando…'; pintar(false);
     const permiso = await Notification.requestPermission();
-    if (permiso !== 'granted') { push.mensaje = 'Permiso denegado. Actívalo en Ajustes → Notificaciones → Foco.'; return pintar(false); }
-    const reg = await navigator.serviceWorker.ready;
+    if (permiso !== 'granted') {
+      push.mensaje = permiso === 'denied'
+        ? 'Permiso denegado. Ve a Ajustes del iPhone → Notificaciones → Foco → Permitir notificaciones, y vuelve a pulsar.'
+        : 'No has dado permiso. Vuelve a pulsar y elige «Permitir».';
+      return pintar(false);
+    }
+    paso = 'preparar el service worker';
+    const reg = await swActivo();
+    paso = 'suscribirse';
     const sub = (await reg.pushManager.getSubscription()) ||
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64aBytes(VAPID_PUBLICA) }));
     const j = sub.toJSON();
     const { error } = await db.from('foco2_subs').upsert({ endpoint: j.endpoint, user_id: nube.usuario.id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    paso = 'guardar la suscripción en Supabase';
     if (error) throw error;
     push.suscrito = true; localStorage.setItem('foco2-push', '1');
     push.mensaje = '';
     await programarAvisos();
   } catch (e) {
-    push.mensaje = /does not exist|schema cache|relation/i.test(e.message || '') ? 'Faltan las tablas: ejecuta activar-notificaciones.sql' : 'No se pudo activar: ' + (e.message || e);
+    const m = e?.message || String(e);
+    push.mensaje = /does not exist|schema cache|relation/i.test(m) ? 'Faltan las tablas en Supabase: ejecuta activar-notificaciones.sql.'
+      : `Falló al ${paso}: ${m}`;
   }
   pintar(false);
 }
@@ -92,7 +118,8 @@ function panelNotificaciones() {
   else cuerpo = `
       <p class="suave">Te avisa a la hora de cada rutina y de los suplementos, y otra vez a los 30 min si sigue sin marcar.</p>
       <button class="boton" data-push="activar" style="--area:var(--rutinas)">Activar notificaciones</button>`;
-  return `<section class="panel activar-push"><p class="titulo-seccion">Notificaciones</p>${cuerpo}${push.mensaje ? `<p class="push-msg">${push.mensaje}</p>` : ''}</section>`;
+  const diag = `iOS app: ${push.instalada ? 'sí' : 'no'} · push: ${push.soportado ? 'sí' : 'no'} · permiso: ${'Notification' in window ? Notification.permission : '—'} · sw: ${navigator.serviceWorker?.controller ? 'activo' : 'no'}`;
+  return `<section class="panel activar-push"><p class="titulo-seccion">Notificaciones</p>${cuerpo}${push.mensaje ? `<p class="push-msg">${push.mensaje}</p>` : ''}<p class="diag">${diag}</p></section>`;
 }
 
 /* ---------- Pasos de Salud (Atajo del iPhone) ---------- */

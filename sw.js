@@ -1,6 +1,6 @@
 // Foco — service worker: la app abre sin conexión y siempre carga la última versión.
 // Estrategia "red primero": si hay internet, descarga lo nuevo y lo guarda; si no, usa la copia.
-const CACHE = 'foco-v2';
+const CACHE = 'foco-v3';
 const BASICOS = ['./', 'index.html', 'estilos.css', 'config.js', 'plan.js', 'entreno.js', 'estudio.js',
   'progreso.js', 'nube.js', 'push.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-192.png'];
 
